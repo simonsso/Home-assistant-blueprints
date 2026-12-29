@@ -1,8 +1,8 @@
 blueprint:
   name: "IKEA Styrbar Control: Refined Dimming, Temp & 9-Color Cycle"
-  description: "Advanced control for IKEA Styrbar (Zigbee2MQTT). Features min/max brightness limiting, smooth continuous dimming/temp control, and a graphical 9-color cycle for multiple entities."
+  description: "Advanced control for IKEA Styrbar (ZHA). Features min/max brightness limiting, smooth continuous dimming/temp control, and a graphical 9-color cycle for multiple entities."
   domain: automation
-  source_url: https://github.com/Gemeur/Home-assistant/blob/main/automation/ikea_styrbar_control.yaml
+  source_url: https://github.com/simonsso/Home-assistant-blueprints/blob/main/automation/ikea_styrbar_control.yaml
 
   input:
     # --- Core Devices & Helpers ---
@@ -231,67 +231,67 @@ trigger:
   - id: 'on'
     platform: device
     device_id: !input switch_remote
-    domain: mqtt
+    domain: zha
     type: action
     subtype: 'on'
   - id: 'off'
     platform: device
     device_id: !input switch_remote
-    domain: mqtt
+    domain: zha
     type: action
     subtype: 'off'
   - id: brightness_move_up
     platform: device
     device_id: !input switch_remote
-    domain: mqtt
+    domain: zha
     type: action
     subtype: brightness_move_up
   - id: brightness_move_down
     platform: device
     device_id: !input switch_remote
-    domain: mqtt
+    domain: zha
     type: action
     subtype: brightness_move_down
   - id: brightness_stop
     platform: device
     device_id: !input switch_remote
-    domain: mqtt
+    domain: zha
     type: action
     subtype: brightness_stop
   - id: arrow_left_click
     platform: device
     device_id: !input switch_remote
-    domain: mqtt
+    domain: zha
     type: action
     subtype: arrow_left_click
   - id: arrow_left_hold
     platform: device
     device_id: !input switch_remote
-    domain: mqtt
+    domain: zha
     type: action
     subtype: arrow_left_hold
   - id: arrow_left_release
     platform: device
     device_id: !input switch_remote
-    domain: mqtt
+    domain: zha
     type: action
     subtype: arrow_left_release
   - id: arrow_right_click
     platform: device
     device_id: !input switch_remote
-    domain: mqtt
+    domain: zha
     type: action
     subtype: arrow_right_click
   - id: arrow_right_hold
     platform: device
     device_id: !input switch_remote
-    domain: mqtt
+    domain: zha
     type: action
     subtype: arrow_right_hold
   - id: arrow_right_release
     platform: device
     device_id: !input switch_remote
-    domain: mqtt
+    domain: zha
     type: action
     subtype: arrow_right_release
 

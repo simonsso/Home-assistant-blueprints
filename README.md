@@ -62,6 +62,6 @@ Advanced Home Assistant blueprints for the **IKEA STYRBAR** 4-button remote (E20
 1. In Home Assistant, go to **Settings** → **Automations & Scenes** → **Blueprints**.
 2. Click **Import Blueprint** and paste the raw URL:
    ```
-   https://github.com/Gemeur/Home-assistant/blob/main/automation/ikea_styrbar_control_v2.yaml
+   https://github.com/simonsso/Home-assistant-blueprints/blob/main/automation/ikea_styrbar_control.yaml
    ```
 3. Create a new automation using the imported blueprint and configure your entities.
