@@ -11,9 +11,9 @@ blueprint:
       description: Choose IKEA Styrbar switch remote device
       selector:
         device:
-          integration: mqtt
-          manufacturer: IKEA
-          model: STYRBAR remote control
+          integration: zha
+          manufacturer: IKEA of Sweden
+          model: Remote Control N2
           multiple: false
 
     targets:
