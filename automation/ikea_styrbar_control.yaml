@@ -240,35 +240,35 @@ action:
       zha_endpoint: "{{ trigger.event.data.endpoint_id | int(0) }}"
       zha_args: "{{ trigger.event.data.args | default([]) }}"
       zha_params: "{{ trigger.event.data.params | default({}) }}"
-      action_id: >
-        {% set command = zha_command %}
-        {% set cluster = zha_cluster | int(0) %}
-        {% set args = zha_args %}
-        {% set params = zha_params %}
-        {% set first_arg = args[0] if args | count > 0 else (params.param1 | default(params.move_mode | default(-1))) %}
-        {% if command == 'on' and cluster == 6 %}
-          on
-        {% elif command == 'off' and cluster == 6 %}
-          off
-        {% elif command == 'move_with_on_off' and cluster == 8 and (first_arg | int(-1) == 0) %}
-          brightness_move_up
-        {% elif command == 'move' and cluster == 8 and (first_arg | int(-1) == 1) %}
-          brightness_move_down
-        {% elif command in ['move_up_release', 'move_down_release', 'stop_with_on_off', 'stop'] and cluster == 8 %}
-          brightness_stop
-        {% elif command == 'press' and cluster == 5 and (first_arg | int(-1) == 257) %}
-          arrow_left_click
-        {% elif command == 'hold' and cluster == 5 and (first_arg | int(-1) == 3329) %}
-          arrow_left_hold
-        {% elif command == 'press' and cluster == 5 and (first_arg | int(-1) == 256) %}
-          arrow_right_click
-        {% elif command == 'hold' and cluster == 5 and (first_arg | int(-1) == 3328) %}
-          arrow_right_hold
-        {% elif command == 'release' and cluster == 5 %}
-          arrow_release
-        {% else %}
-          unknown
-        {% endif %}
+      action_id: >-
+        {%- set command = zha_command -%}
+        {%- set cluster = zha_cluster | int(0) -%}
+        {%- set args = zha_args if zha_args is iterable and zha_args is not string else [] -%}
+        {%- set params = zha_params if zha_params is mapping else {} -%}
+        {%- set first_arg = args[0] if args | count > 0 else (params.param1 | default(params.move_mode | default(-1))) -%}
+        {%- if command == 'on' and cluster == 6 -%}
+        on
+        {%- elif command == 'off' and cluster == 6 -%}
+        off
+        {%- elif command == 'move_with_on_off' and cluster == 8 -%}
+        brightness_move_up
+        {%- elif command == 'move' and cluster == 8 -%}
+        brightness_move_down
+        {%- elif command in ['move_up_release', 'move_down_release', 'stop_with_on_off', 'stop'] and cluster == 8 -%}
+        brightness_stop
+        {%- elif command == 'press' and cluster == 5 and (first_arg | int(-1) == 257) -%}
+        arrow_left_click
+        {%- elif command == 'hold' and cluster == 5 and (first_arg | int(-1) == 3329) -%}
+        arrow_left_hold
+        {%- elif command == 'press' and cluster == 5 and (first_arg | int(-1) == 256) -%}
+        arrow_right_click
+        {%- elif command == 'hold' and cluster == 5 and (first_arg | int(-1) == 3328) -%}
+        arrow_right_hold
+        {%- elif command == 'release' and cluster == 5 -%}
+        arrow_release
+        {%- else -%}
+        unknown
+        {%- endif -%}
       target_entities: !input targets
       lights: >
         {{ expand(target_entities) | map(attribute='entity_id') | select('match', '^light\\.') |
