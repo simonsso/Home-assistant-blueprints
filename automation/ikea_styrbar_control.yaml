@@ -14,7 +14,7 @@ blueprint:
           integration: zha
           manufacturer: IKEA of Sweden
           model: Remote Control N2
-          multiple: true
+          multiple: false
 
     targets:
       name: Light/Switch Entities
