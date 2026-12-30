@@ -225,6 +225,17 @@ blueprint:
           mode: slider
       default: 300 # <-- CHANGED from 250
 
+    color_hue_step_degrees:
+      name: Long-press hue step (degrees)
+      description: Number of HSV hue degrees to move between adjacent major colors on each long-press step.
+      selector:
+        number:
+          min: 1
+          max: 30
+          step: 1
+          mode: slider
+      default: 5
+
 mode: restart
 
 trigger:
@@ -288,6 +299,7 @@ action:
       color_temp_step_kelvin: !input color_temp_step_kelvin_input
       color_temp_min_kelvin: !input min_color_temp_kelvin
       color_temp_max_kelvin: !input max_color_temp_kelvin
+      color_hue_step: !input color_hue_step_degrees
       
       # Colors
       color_list:
@@ -463,29 +475,75 @@ action:
           - condition: template
             value_template: "{{ action_id == 'arrow_left_hold' }}"
         sequence:
+          - variables:
+              target_index: >
+                {% set current_index = states(color_index_helper) | int(0) %}
+                {% if current_index == 0 %}
+                  {{ color_list_len - 1 }}
+                {% else %}
+                  {{ current_index - 1 }}
+                {% endif %}
+              target_rgb: "{{ color_list[target_index].rgb_color }}"
           - repeat:
-              while:
+              until:
                 - condition: template
-                  value_template: "{{ lights | count > 0 }}"
+                  value_template: >
+                    {% set r = target_rgb[0] | float / 255 %}
+                    {% set g = target_rgb[1] | float / 255 %}
+                    {% set b = target_rgb[2] | float / 255 %}
+                    {% set max_c = [r, g, b] | max %}
+                    {% set min_c = [r, g, b] | min %}
+                    {% set delta = max_c - min_c %}
+                    {% set target_s = 0 if max_c == 0 else (delta / max_c * 100) %}
+                    {% set current_hs = state_attr(lights[0], 'hs_color') | default([0, 0]) %}
+                    {% set current_s = current_hs[1] | float(0) %}
+                    {% set current_h = current_hs[0] | float(0) %}
+                    {% set target_h = 0 %}
+                    {% if delta > 0 %}
+                      {% if max_c == r %}
+                        {% set target_h = ((g - b) / delta) % 6 * 60 %}
+                      {% elif max_c == g %}
+                        {% set target_h = ((b - r) / delta + 2) * 60 %}
+                      {% else %}
+                        {% set target_h = ((r - g) / delta + 4) * 60 %}
+                      {% endif %}
+                    {% endif %}
+                    {% set hue_diff = ((target_h - current_h + 540) % 360) - 180 %}
+                    {{ (target_s <= 1 and current_s <= 1) or (abs(hue_diff) <= color_hue_step and abs(target_s - current_s) <= 2) }}
               sequence:
                 - variables:
-                    current_index: "{{ states(color_index_helper) | int(0) }}"
-                    new_index: >
-                      {% if current_index == 0 %}
-                        {{ color_list_len - 1 }}
-                      {% else %}
-                        {{ current_index - 1 }}
-                      {% endif %}
+                    current_hs: "{{ state_attr(lights[0], 'hs_color') | default([0, 0]) }}"
                 - service: input_number.set_value
                   data:
-                    value: "{{ new_index }}"
+                    value: "{{ target_index }}"
                   target:
                     entity_id: "{{ color_index_helper }}"
                 - service: light.turn_on
                   target:
                     entity_id: "{{ lights }}"
                   data:
-                    rgb_color: "{{ color_list[new_index].rgb_color }}"
+                    hs_color: >
+                      {% set r = target_rgb[0] | float / 255 %}
+                      {% set g = target_rgb[1] | float / 255 %}
+                      {% set b = target_rgb[2] | float / 255 %}
+                      {% set max_c = [r, g, b] | max %}
+                      {% set min_c = [r, g, b] | min %}
+                      {% set delta = max_c - min_c %}
+                      {% set target_s = 0 if max_c == 0 else (delta / max_c * 100) %}
+                      {% set target_h = 0 %}
+                      {% if delta > 0 %}
+                        {% if max_c == r %}
+                          {% set target_h = ((g - b) / delta) % 6 * 60 %}
+                        {% elif max_c == g %}
+                          {% set target_h = ((b - r) / delta + 2) * 60 %}
+                        {% else %}
+                          {% set target_h = ((r - g) / delta + 4) * 60 %}
+                        {% endif %}
+                      {% endif %}
+                      {% set current_h = current_hs[0] | float(0) %}
+                      {% set hue_diff = ((target_h - current_h + 540) % 360) - 180 %}
+                      {% set new_h = target_h if abs(hue_diff) <= color_hue_step else (current_h + (color_hue_step if hue_diff > 0 else -color_hue_step)) %}
+                      {{ [new_h % 360, target_s] }}
                 - delay:
                     milliseconds: "{{ color_temp_delay }}"
 
@@ -494,28 +552,74 @@ action:
           - condition: template
             value_template: "{{ action_id == 'arrow_right_hold' }}"
         sequence:
+          - variables:
+              target_index: >
+                {% set current_index = states(color_index_helper) | int(0) %}
+                {% if current_index >= (color_list_len - 1) %}
+                  {{ 0 }}
+                {% else %}
+                  {{ current_index + 1 }}
+                {% endif %}
+              target_rgb: "{{ color_list[target_index].rgb_color }}"
           - repeat:
-              while:
+              until:
                 - condition: template
-                  value_template: "{{ lights | count > 0 }}"
+                  value_template: >
+                    {% set r = target_rgb[0] | float / 255 %}
+                    {% set g = target_rgb[1] | float / 255 %}
+                    {% set b = target_rgb[2] | float / 255 %}
+                    {% set max_c = [r, g, b] | max %}
+                    {% set min_c = [r, g, b] | min %}
+                    {% set delta = max_c - min_c %}
+                    {% set target_s = 0 if max_c == 0 else (delta / max_c * 100) %}
+                    {% set current_hs = state_attr(lights[0], 'hs_color') | default([0, 0]) %}
+                    {% set current_s = current_hs[1] | float(0) %}
+                    {% set current_h = current_hs[0] | float(0) %}
+                    {% set target_h = 0 %}
+                    {% if delta > 0 %}
+                      {% if max_c == r %}
+                        {% set target_h = ((g - b) / delta) % 6 * 60 %}
+                      {% elif max_c == g %}
+                        {% set target_h = ((b - r) / delta + 2) * 60 %}
+                      {% else %}
+                        {% set target_h = ((r - g) / delta + 4) * 60 %}
+                      {% endif %}
+                    {% endif %}
+                    {% set hue_diff = ((target_h - current_h + 540) % 360) - 180 %}
+                    {{ (target_s <= 1 and current_s <= 1) or (abs(hue_diff) <= color_hue_step and abs(target_s - current_s) <= 2) }}
               sequence:
                 - variables:
-                    current_index: "{{ states(color_index_helper) | int(0) }}"
-                    new_index: >
-                      {% if current_index >= (color_list_len - 1) %}
-                        {{ 0 }}
-                      {% else %}
-                        {{ current_index + 1 }}
-                      {% endif %}
+                    current_hs: "{{ state_attr(lights[0], 'hs_color') | default([0, 0]) }}"
                 - service: input_number.set_value
                   data:
-                    value: "{{ new_index }}"
+                    value: "{{ target_index }}"
                   target:
                     entity_id: "{{ color_index_helper }}"
                 - service: light.turn_on
                   target:
                     entity_id: "{{ lights }}"
                   data:
-                    rgb_color: "{{ color_list[new_index].rgb_color }}"
+                    hs_color: >
+                      {% set r = target_rgb[0] | float / 255 %}
+                      {% set g = target_rgb[1] | float / 255 %}
+                      {% set b = target_rgb[2] | float / 255 %}
+                      {% set max_c = [r, g, b] | max %}
+                      {% set min_c = [r, g, b] | min %}
+                      {% set delta = max_c - min_c %}
+                      {% set target_s = 0 if max_c == 0 else (delta / max_c * 100) %}
+                      {% set target_h = 0 %}
+                      {% if delta > 0 %}
+                        {% if max_c == r %}
+                          {% set target_h = ((g - b) / delta) % 6 * 60 %}
+                        {% elif max_c == g %}
+                          {% set target_h = ((b - r) / delta + 2) * 60 %}
+                        {% else %}
+                          {% set target_h = ((r - g) / delta + 4) * 60 %}
+                        {% endif %}
+                      {% endif %}
+                      {% set current_h = current_hs[0] | float(0) %}
+                      {% set hue_diff = ((target_h - current_h + 540) % 360) - 180 %}
+                      {% set new_h = target_h if abs(hue_diff) <= color_hue_step else (current_h + (color_hue_step if hue_diff > 0 else -color_hue_step)) %}
+                      {{ [new_h % 360, target_s] }}
                 - delay:
                     milliseconds: "{{ color_temp_delay }}"
