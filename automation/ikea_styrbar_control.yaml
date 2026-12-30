@@ -14,7 +14,7 @@ blueprint:
           integration: zha
           manufacturer: IKEA of Sweden
           model: Remote Control N2
-          multiple: false
+          multiple: true
 
     targets:
       name: Light/Switch Entities
@@ -243,16 +243,16 @@ action:
       action_id: >-
         {%- set command = zha_command -%}
         {%- set cluster = zha_cluster | int(0) -%}
-        {%- set args = zha_args if zha_args is iterable and zha_args is not string else [] -%}
+        {%- set args = zha_args if zha_args is iterable and zha_args is not string and zha_args is not mapping else [] -%}
         {%- set params = zha_params if zha_params is mapping else {} -%}
         {%- set first_arg = args[0] if args | count > 0 else (params.param1 | default(params.move_mode | default(-1))) -%}
         {%- if command == 'on' and cluster == 6 -%}
         on
         {%- elif command == 'off' and cluster == 6 -%}
         off
-        {%- elif command == 'move_with_on_off' and cluster == 8 -%}
+        {%- elif command in ['move_with_on_off', 'move_up', 'brightness_move_up'] and cluster == 8 -%}
         brightness_move_up
-        {%- elif command == 'move' and cluster == 8 -%}
+        {%- elif command in ['move', 'move_down', 'brightness_move_down'] and cluster == 8 -%}
         brightness_move_down
         {%- elif command in ['move_up_release', 'move_down_release', 'stop_with_on_off', 'stop'] and cluster == 8 -%}
         brightness_stop
@@ -316,8 +316,6 @@ action:
               - service: light.turn_on
                 target:
                   entity_id: "{{ lights }}"
-                data:
-                  brightness_pct: "{{ max_brightness_pct }}"
             else:
               - service: switch.turn_on
                 target:
@@ -460,58 +458,64 @@ action:
               {% endif %}
               {{ light_data }}
 
-      # --- Hold ← (Cooler / Increase Kelvin) ---
+      # --- Hold ← (Previous Color) ---
       - conditions:
           - condition: template
             value_template: "{{ action_id == 'arrow_left_hold' }}"
         sequence:
-          # --- REMOVED IF BLOCK for color_mode check to eliminate delay ---
           - repeat:
-              until:
-                # OPTIMIZATION: Stop if max (coolest) temp is reached
+              while:
                 - condition: template
-                  value_template: >
-                    {% set cur_temp = state_attr(lights[0], 'color_temp_kelvin') | int(color_temp_min_kelvin) %}
-                    {{ cur_temp >= color_temp_max_kelvin }}
+                  value_template: "{{ lights | count > 0 }}"
               sequence:
                 - variables:
-                    cur_temp: "{{ state_attr(lights[0], 'color_temp_kelvin') | int(color_temp_min_kelvin) }}"
-                    new_temp: >
-                      {% set val = cur_temp + color_temp_step_kelvin %}
-                      {{ [val, color_temp_max_kelvin] | min }}
+                    current_index: "{{ states(color_index_helper) | int(0) }}"
+                    new_index: >
+                      {% if current_index == 0 %}
+                        {{ color_list_len - 1 }}
+                      {% else %}
+                        {{ current_index - 1 }}
+                      {% endif %}
+                - service: input_number.set_value
+                  data:
+                    value: "{{ new_index }}"
+                  target:
+                    entity_id: "{{ color_index_helper }}"
                 - service: light.turn_on
                   target:
                     entity_id: "{{ lights }}"
                   data:
-                    color_temp_kelvin: "{{ new_temp | int }}"
+                    rgb_color: "{{ color_list[new_index].rgb_color }}"
                 - delay:
                     milliseconds: "{{ color_temp_delay }}"
-          - sequence: !input arrow_left_hold
 
-      # --- Hold → (Warmer / Decrease Kelvin) ---
+      # --- Hold → (Next Color) ---
       - conditions:
           - condition: template
             value_template: "{{ action_id == 'arrow_right_hold' }}"
         sequence:
-          # --- REMOVED IF BLOCK for color_mode check to eliminate delay ---
           - repeat:
-              until:
-                # OPTIMIZATION: Stop if min (warmest) temp is reached
+              while:
                 - condition: template
-                  value_template: >
-                    {% set cur_temp = state_attr(lights[0], 'color_temp_kelvin') | int(color_temp_max_kelvin) %}
-                    {{ cur_temp <= color_temp_min_kelvin }}
+                  value_template: "{{ lights | count > 0 }}"
               sequence:
                 - variables:
-                    cur_temp: "{{ state_attr(lights[0], 'color_temp_kelvin') | int(color_temp_max_kelvin) }}"
-                    new_temp: >
-                      {% set val = cur_temp - color_temp_step_kelvin %}
-                      {{ [val, color_temp_min_kelvin] | max }}
+                    current_index: "{{ states(color_index_helper) | int(0) }}"
+                    new_index: >
+                      {% if current_index >= (color_list_len - 1) %}
+                        {{ 0 }}
+                      {% else %}
+                        {{ current_index + 1 }}
+                      {% endif %}
+                - service: input_number.set_value
+                  data:
+                    value: "{{ new_index }}"
+                  target:
+                    entity_id: "{{ color_index_helper }}"
                 - service: light.turn_on
                   target:
                     entity_id: "{{ lights }}"
                   data:
-                    color_temp_kelvin: "{{ new_temp | int }}"
+                    rgb_color: "{{ color_list[new_index].rgb_color }}"
                 - delay:
                     milliseconds: "{{ color_temp_delay }}"
-          - sequence: !input arrow_right_hold
