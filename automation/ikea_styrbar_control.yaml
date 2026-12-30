@@ -1,6 +1,6 @@
 blueprint:
-  name: "IKEA Styrbar Control: Refined Dimming, Temp & 9-Color Cycle (v0.2.0) "
-  description: "Advanced control for IKEA Styrbar (ZHA). Features min/max brightness limiting, smooth continuous dimming/temp control, and a graphical 9-color cycle for multiple entities."
+  name: "IKEA Styrbar Control: Refined Dimming, Temp & 10-Color Cycle (v0.2.0)"
+  description: "Advanced control for IKEA Styrbar (ZHA). Features min/max brightness limiting, smooth continuous dimming/temp control, and a graphical 10-color cycle for multiple entities."
   domain: automation
   source_url: https://github.com/simonsso/Home-assistant-blueprints/blob/main/automation/ikea_styrbar_control.yaml
 
@@ -99,12 +99,12 @@ blueprint:
 
     # --- Color Cycle List (Graphical Selectors, Renamed & Default Colors Updated) ---
     color_0:
-      name: Color 0 (Default White)
-      description: The first color in the cycle (Index 0). Best for a default White/Temp.
+      name: Color 0 (Warm White)
+      description: The warm-white color at the start of the cycle.
       default: 
         - 255
-        - 255
-        - 255 # #ffffff
+        - 200
+        - 140 # #ffc88c
       selector:
         color_rgb:
     color_1:
@@ -177,6 +177,15 @@ blueprint:
         - 0
         - 255
         - 42 # #00ff2a
+      selector:
+        color_rgb:
+    color_9:
+      name: Color 9 (Cool White)
+      description: The tenth and last color in the cycle.
+      default:
+        - 220
+        - 235
+        - 255 # #dcebff
       selector:
         color_rgb:
           
@@ -312,6 +321,7 @@ action:
         - rgb_color: !input color_6
         - rgb_color: !input color_7
         - rgb_color: !input color_8
+        - rgb_color: !input color_9
       color_list_len: "{{ color_list | count }}"
       color_index_helper: !input color_cycle_index
 
