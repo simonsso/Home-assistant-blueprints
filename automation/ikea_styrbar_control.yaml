@@ -1,6 +1,6 @@
 blueprint:
-  name: "IKEA Styrbar Control: Refined Dimming, Temp & 9-Color Cycle"
-  description: "(v0.2.0) Advanced control for IKEA Styrbar (ZHA). Features min/max brightness limiting, smooth continuous dimming/temp control, and a graphical 9-color cycle for multiple entities."
+  name: "IKEA Styrbar Control: Refined Dimming, Temp & 9-Color Cycle (v0.2.0) "
+  description: "Advanced control for IKEA Styrbar (ZHA). Features min/max brightness limiting, smooth continuous dimming/temp control, and a graphical 9-color cycle for multiple entities."
   domain: automation
   source_url: https://github.com/simonsso/Home-assistant-blueprints/blob/main/automation/ikea_styrbar_control.yaml
 
