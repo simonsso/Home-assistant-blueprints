@@ -239,82 +239,47 @@ blueprint:
 mode: restart
 
 trigger:
-  - id: on
-    platform: device
-    device_id: !input switch_remote
-    domain: zha
-    type: remote_button_short_press
-    subtype: turn_on
-  - id: off
-    platform: device
-    device_id: !input switch_remote
-    domain: zha
-    type: remote_button_short_press
-    subtype: turn_off
-  - id: brightness_move_up
-    platform: device
-    device_id: !input switch_remote
-    domain: zha
-    type: remote_button_long_press
-    subtype: dim_up
-  - id: brightness_move_down
-    platform: device
-    device_id: !input switch_remote
-    domain: zha
-    type: remote_button_long_press
-    subtype: dim_down
-  - id: brightness_stop
-    platform: device
-    device_id: !input switch_remote
-    domain: zha
-    type: remote_button_long_release
-    subtype: dim_up
-  - id: brightness_stop
-    platform: device
-    device_id: !input switch_remote
-    domain: zha
-    type: remote_button_long_release
-    subtype: dim_down
-  - id: arrow_left_click
-    platform: device
-    device_id: !input switch_remote
-    domain: zha
-    type: remote_button_short_press
-    subtype: left
-  - id: arrow_left_hold
-    platform: device
-    device_id: !input switch_remote
-    domain: zha
-    type: remote_button_long_press
-    subtype: left
-  - id: arrow_left_release
-    platform: device
-    device_id: !input switch_remote
-    domain: zha
-    type: remote_button_long_release
-    subtype: left
-  - id: arrow_right_click
-    platform: device
-    device_id: !input switch_remote
-    domain: zha
-    type: remote_button_short_press
-    subtype: right
-  - id: arrow_right_hold
-    platform: device
-    device_id: !input switch_remote
-    domain: zha
-    type: remote_button_long_press
-    subtype: right
-  - id: arrow_right_release
-    platform: device
-    device_id: !input switch_remote
-    domain: zha
-    type: remote_button_long_release
-    subtype: right
+  - platform: event
+    event_type: zha_event
+    event_data:
+      device_id: !input switch_remote
 
 action:
   - variables:
-      action_id: "{{ trigger.id }}"
+      zha_command: "{{ trigger.event.data.command }}"
+      zha_cluster: "{{ trigger.event.data.cluster_id | int(0) }}"
+      zha_endpoint: "{{ trigger.event.data.endpoint_id | int(0) }}"
+      zha_args: "{{ trigger.event.data.args | default([]) }}"
+      zha_params: "{{ trigger.event.data.params | default({}) }}"
+      action_id: >-
+        {%- set command = zha_command -%}
+        {%- set cluster = zha_cluster | int(0) -%}
+        {%- set args = zha_args if zha_args is iterable and zha_args is not string and zha_args is not mapping else [] -%}
+        {%- set params = zha_params if zha_params is mapping else {} -%}
+        {%- set first_arg = args[0] if args | count > 0 else (params.param1 | default(params.move_mode | default(-1))) -%}
+        {%- if command == 'on' and cluster == 6 -%}
+        on
+        {%- elif command == 'off' and cluster == 6 -%}
+        off
+        {%- elif command in ['move_with_on_off', 'move_up', 'brightness_move_up'] and cluster == 8 -%}
+        brightness_move_up
+        {%- elif command in ['move', 'move_down', 'brightness_move_down'] and cluster == 8 -%}
+        brightness_move_down
+        {%- elif command in ['move_up_release', 'move_down_release', 'stop_with_on_off', 'stop'] and cluster == 8 -%}
+        brightness_stop
+        {%- elif command == 'press' and cluster == 5 and (first_arg | int(-1) == 257) -%}
+        arrow_left_click
+        {%- elif command == 'hold' and cluster == 5 and (first_arg | int(-1) == 3329) -%}
+        arrow_left_hold
+        {%- elif command == 'press' and cluster == 5 and (first_arg | int(-1) == 256) -%}
+        arrow_right_click
+        {%- elif command == 'hold' and cluster == 5 and (first_arg | int(-1) == 3328) -%}
+        arrow_right_hold
+        {%- elif command == 'release' and cluster == 5 -%}
+        arrow_release
+        {%- else -%}
+        unknown
+        {%- endif -%}
       target_entities: !input targets
       lights: >
         {{ expand(target_entities) | map(attribute='entity_id') | select('match', '^light\\.') |
@@ -440,7 +405,7 @@ action:
 
       - conditions:
           - condition: template
-            value_template: "{{ action_id in ['brightness_stop', 'arrow_left_release', 'arrow_right_release'] }}"
+            value_template: "{{ action_id == 'brightness_stop' or action_id == 'arrow_release' }}"
         sequence: []
 
       # --- Short press → (Color Cycle +1) ---
